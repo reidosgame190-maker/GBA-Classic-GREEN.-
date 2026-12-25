@@ -34,11 +34,15 @@ jobs:
       - name: Preparar Android
         uses: android-actions/setup-android@v3
         with:
-          accept-android-sdk-licenses: true
+          cmdline-tools-version: '12266719'
+          accept-android-sdk-licenses: false
+          packages: ''
+
+      - name: Aceitar licenças Android
+        run: yes | sdkmanager --licenses
 
       - name: Instalar ferramentas Android
         run: |
-          yes | sdkmanager --licenses
           sdkmanager "platforms;android-34" \
             "build-tools;34.0.0" \
             "ndk;26.3.11579264" \
