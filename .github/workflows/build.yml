@@ -4,25 +4,59 @@ name: GBA Classic GREEN APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Preparar pasta
-        run: mkdir -p output
+      - name: Baixar projeto GBA
+        uses: actions/checkout@v4
+        with:
+          repository: Gitsnup/mgba-android
+          path: mgba
 
-      - name: Baixar emulador GBA
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Baixar SDL2
+        uses: actions/checkout@v4
+        with:
+          repository: libsdl-org/SDL
+          ref: release-2.30.9
+          path: SDL2
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar ferramentas Android
         run: |
-          gh release download v0.11.0-android.1 \
-            --repo Gitsnup/mgba-android \
-            --pattern "*.apk" \
-            --dir output
+          sdkmanager "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;26.3.11579264" \
+            "cmake;3.22.1"
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Compilar GBA
+        run: |
+          cd mgba/src/platform/android
+          chmod +x build-apk.sh
+          SDL2_SRC="$GITHUB_WORKSPACE/SDL2" \
+            ./build-apk.sh --release
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
-          name: GBA-Classic-GREEN-APK
-          path: output/*.apk
+          name: GBA-Classic-GREEN
+          path: mgba/src/platform/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
