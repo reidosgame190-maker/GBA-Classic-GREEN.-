@@ -31,10 +31,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-            - name: Preparar Android
+                  - name: Preparar Android
         uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: true
+        
+        
+          
      
 
       - name: Instalar ferramentas Android
