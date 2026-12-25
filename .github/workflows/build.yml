@@ -9,20 +9,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar projeto mGBA
-        uses: actions/checkout@v4
-        with:
-          repository: mgba-emu/mgba
-          path: mgba
+      - name: Preparar pasta
+        run: mkdir -p output
 
-      - name: Preparar Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Verificar projeto
+      - name: Baixar emulador GBA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd mgba
-          ls -la
-          echo "Projeto mGBA baixado com sucesso"
+          gh release download v0.11.0-android.1 \
+            --repo Gitsnup/mgba-android \
+            --pattern "*.apk" \
+            --dir output
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GBA-Classic-GREEN-APK
+          path: output/*.apk
