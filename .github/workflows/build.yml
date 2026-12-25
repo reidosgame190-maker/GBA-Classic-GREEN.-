@@ -1,5 +1,5 @@
 
-name: GBA Classic GREEN
+name: GBA Classic GREEN APK
 
 on:
   workflow_dispatch:
@@ -9,10 +9,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar código
+      - name: Baixar projeto mGBA
         uses: actions/checkout@v4
         with:
-          repository: Gitsnup/mgba-android
+          repository: mgba-emu/mgba
           path: mgba
 
       - name: Preparar Java
@@ -21,8 +21,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Compilar
+      - name: Verificar projeto
         run: |
           cd mgba
           ls -la
-
+          echo "Projeto mGBA baixado com sucesso"
