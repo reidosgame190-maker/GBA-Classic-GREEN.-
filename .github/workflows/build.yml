@@ -1,0 +1,28 @@
+
+name: GBA Classic GREEN
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+        with:
+          repository: Gitsnup/mgba-android
+          path: mgba
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Compilar
+        run: |
+          cd mgba
+          ls -la
+
