@@ -12,58 +12,68 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar projeto GBA
+      - name: Baixar projeto
         uses: actions/checkout@v4
         with:
           repository: Gitsnup/mgba-android
           path: mgba
 
-      - name: Baixar SDL2
-        uses: actions/checkout@v4
-        with:
-          repository: libsdl-org/SDL
-          ref: release-2.30.9
-          path: SDL2
-
-      - name: Preparar Java
+      - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Preparar Android
+      - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: '12266719'
-          accept-android-sdk-licenses: false
-          packages: ''
 
-      - name: Aceitar licenças Android
-        run: yes | sdkmanager --licenses
-
-      - name: Instalar ferramentas Android
+      - name: Instalar ferramentas
         run: |
-          sdkmanager "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "ndk;26.3.11579264" \
-            "cmake;3.22.1"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Preparar Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-          validate-wrappers: false
-
-      - name: Compilar GBA
+      - name: Compilar projeto
+        working-directory: mgba
         run: |
-          cd mgba/src/platform/android
-          chmod +x build-apk.sh
-          SDL2_SRC="$GITHUB_WORKSPACE/SDL2" \
-            ./build-apk.sh --release
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace
+
+      - name: Assinar APK
+        run: |
+          APK=$(find mgba -name '*release-unsigned.apk' | head -n 1)
+          if [ -z "$APK" ]; then
+            APK=$(find mgba -name '*release.apk' | head -n 1)
+          fi
+          if [ -z "$APK" ]; then
+            echo "APK não encontrado"
+            exit 1
+          fi
+
+          KEYSTORE="$RUNNER_TEMP/gba.keystore"
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE" \
+            -alias gba \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass android \
+            -keypass android \
+            -dname "CN=GBA Classic GREEN"
+
+          mkdir -p output
+
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias gba \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out output/GBA-Classic-GREEN.apk \
+            "$APK"
+
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify \
+            output/GBA-Classic-GREEN.apk
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: GBA-Classic-GREEN
-          path: mgba/src/platform/android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
+          path: output/GBA-Classic-GREEN.apk
