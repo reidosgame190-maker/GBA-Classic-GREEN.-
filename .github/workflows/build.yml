@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar projeto
+      - name: Baixar projeto mGBA
         uses: actions/checkout@v4
         with:
           repository: Gitsnup/mgba-android
@@ -27,8 +27,9 @@ jobs:
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Instalar ferramentas
+      - name: Aceitar licenças e instalar SDK
         run: |
+          yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Compilar projeto
@@ -37,18 +38,22 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
 
-      - name: Assinar APK
+      - name: Localizar e assinar APK
         run: |
-          APK=$(find mgba -name '*release-unsigned.apk' | head -n 1)
+          APK=$(find mgba -type f -name '*release-unsigned.apk' | head -n 1)
+
           if [ -z "$APK" ]; then
-            APK=$(find mgba -name '*release.apk' | head -n 1)
+            APK=$(find mgba -type f -name '*release.apk' | head -n 1)
           fi
+
           if [ -z "$APK" ]; then
-            echo "APK não encontrado"
+            echo "ERRO: APK não encontrado"
+            find mgba -name '*.apk'
             exit 1
           fi
 
           KEYSTORE="$RUNNER_TEMP/gba.keystore"
+
           keytool -genkeypair -v \
             -keystore "$KEYSTORE" \
             -alias gba \
@@ -70,10 +75,11 @@ jobs:
             "$APK"
 
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify \
-            output/GBA-Classic-GREEN.apk
+            --verbose output/GBA-Classic-GREEN.apk
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: GBA-Classic-GREEN
           path: output/GBA-Classic-GREEN.apk
+          if-no-files-found: error
