@@ -24,21 +24,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Aceitar licenças e instalar SDK
+      - name: Aceitar licencas Android
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 
-      - name: Compilar projeto
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "sdkmanager nao encontrado"
+            exit 1
+          fi
+
+          yes | "$SDKMANAGER" --licenses || true
+
+          "$SDKMANAGER" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Compilar mGBA
         working-directory: mgba
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
 
-      - name: Localizar e assinar APK
+      - name: Localizar APK
         run: |
           APK=$(find mgba -type f -name '*release-unsigned.apk' | head -n 1)
 
@@ -47,15 +55,20 @@ jobs:
           fi
 
           if [ -z "$APK" ]; then
-            echo "ERRO: APK não encontrado"
+            echo "APK nao encontrado"
             find mgba -name '*.apk'
             exit 1
           fi
 
-          KEYSTORE="$RUNNER_TEMP/gba.keystore"
+          echo "APK encontrado: $APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
 
-          keytool -genkeypair -v \
-            -keystore "$KEYSTORE" \
+      - name: Assinar APK
+        run: |
+          mkdir -p output
+
+          keytool -genkeypair \
+            -keystore "$RUNNER_TEMP/gba.keystore" \
             -alias gba \
             -keyalg RSA \
             -keysize 2048 \
@@ -64,20 +77,20 @@ jobs:
             -keypass android \
             -dname "CN=GBA Classic GREEN"
 
-          mkdir -p output
-
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
-            --ks "$KEYSTORE" \
+            --ks "$RUNNER_TEMP/gba.keystore" \
             --ks-key-alias gba \
             --ks-pass pass:android \
             --key-pass pass:android \
             --out output/GBA-Classic-GREEN.apk \
-            "$APK"
+            "$APK_PATH"
 
+      - name: Verificar assinatura
+        run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify \
             --verbose output/GBA-Classic-GREEN.apk
 
-      - name: Disponibilizar APK
+      - name: Gerar Artifact
         uses: actions/upload-artifact@v4
         with:
           name: GBA-Classic-GREEN
