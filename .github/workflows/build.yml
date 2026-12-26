@@ -31,7 +31,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Gradle 8.5
+      - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
@@ -61,7 +61,7 @@ jobs:
             -keypass android \
             -dname "CN=GBA Classic GREEN"
 
-          cat > keystore.properties <<'EOF'
+          cat > keystore.properties <<EOF
           storeFile=$GITHUB_WORKSPACE/mgba/src/platform/android/gba-release.keystore
           storePassword=android
           keyAlias=gba
